@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# Function to extract Jira tickets from branch name
+extract_jira_tickets() {
+    local branch_name="$1"
+    echo "$branch_name" | grep -oE '[A-Z]+-[0-9]+' | paste -sd ',' -
+}
+
+# add "refs: $ticket-reference" to the commit message
+main() {
+    local branch_name=$(git rev-parse --abbrev-ref HEAD)
+    local jira_tickets=$(extract_jira_tickets "$branch_name")
+
+    if [ -n "$jira_tickets" ]; then
+        # Read the existing commit message
+        local commit_msg_file="$1"
+        local commit_msg=$(cat "$commit_msg_file")
+
+        # Check if the commit message already contains "refs:"
+        if ! echo "$commit_msg" | grep -q "refs:"; then
+            # Append the refs line to the commit message
+            echo -e "\n\nrefs: $jira_tickets" >> "$commit_msg_file"
+        fi
+    fi
+}
+
+
+main "$1"
